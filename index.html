@@ -253,6 +253,98 @@
             font-size: 13px;
         }
 
+        /* ============ Visit Statistics ============ */
+        .visit-stats {
+            margin-top: 24px;
+            padding: 16px;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            background: #fafbfc;
+            font-size: 13px;
+        }
+
+        .visit-stats h2 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #24292e;
+            border: none;
+            padding: 0;
+        }
+
+        .visit-stats .loading {
+            color: #586069;
+            font-style: italic;
+        }
+
+        .visit-stats .error {
+            color: #cb2431;
+            font-size: 12px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            border-bottom: 1px dashed #eaecef;
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+
+        .stat-label-small { color: #586069; }
+        .stat-value-small { color: #24292e; font-weight: 600; }
+
+        .you-are-here {
+            margin-top: 10px;
+            padding: 8px 10px;
+            background: linear-gradient(90deg, #e3f2fd, #f3e5f5);
+            border-radius: 6px;
+            font-size: 12px;
+            color: #1a237e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .total-visits {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0366d6;
+            text-align: center;
+            padding: 8px 0 12px;
+        }
+        .total-visits-label {
+            font-size: 11px;
+            color: #586069;
+            text-align: center;
+            margin-top: -6px;
+            margin-bottom: 8px;
+        }
+
+        .top-locations {
+            list-style: none;
+            padding: 0;
+            margin: 6px 0 0;
+        }
+
+        .top-locations li {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 12px;
+            color: #24292e;
+        }
+
+        .top-locations li .loc-rank {
+            display: inline-block;
+            width: 18px;
+            color: #8b949e;
+            font-weight: 600;
+        }
+
+        .top-locations li .loc-name { flex: 1; }
+        .top-locations li .loc-count { color: #586069; font-weight: 500; }
+
         @media (max-width: 768px) {
             .main-content {
                 grid-template-columns: 1fr;
@@ -336,6 +428,14 @@
                         <span>Wuhan, Hubei, China</span>
                     </div>
                 </div>
+
+                <!-- Visit Statistics: IP Geolocation Tracker -->
+                <div class="sidebar-section" id="visit-stats-section">
+                    <h2>📊 Visit Statistics</h2>
+                    <div class="visit-stats" id="visit-stats">
+                        <div class="loading" id="visit-loading">Loading visit info…</div>
+                    </div>
+                </div>
             </aside>
 
             <main class="content">
@@ -408,5 +508,187 @@
             </main>
         </div>
     </div>
+
+    <!-- ================= IP 属地追踪 & 访问统计 ================= -->
+    <!--
+      使用说明：
+      1) 将下面 VISIT_API_BASE 改为你部署后端的地址（本地测试用 http://localhost:8765）。
+      2) 如果后端部署在 HTTPS 域名下，VISIT_API_BASE 也要用 https://。
+      3) 首次访问会调用免费 IP 归属地接口 ipwho.is（HTTPS+CORS），无需 API Key。
+         若该接口不可用会自动降级到 ipapi.co。结果上报给后端写入日志。
+    -->
+    <script>
+    (function () {
+        // ⚙️ 部署说明：
+        // 1) 【推荐】如果后端与页面同源部署（即 server.py 同时托管 index.html），
+        //    保持 VISIT_API_BASE = ""，前端会用相对路径 /api/visit，最稳定无 CORS 问题。
+        // 2) 如果页面在 GitHub Pages (https://liuliyuanhzau.github.io)，后端单独部署，
+        //    请把 VISIT_API_BASE 改成你后端的 HTTPS 地址，例如:
+        //       var VISIT_API_BASE = "https://stats.your-domain.com";
+        //    注意：GitHub Pages 是 HTTPS，后端也要 HTTPS，否则浏览器报 Mixed Content。
+        // 3) 本地调试（服务器监听 127.0.0.1:8765），保持 "" 或填 "http://127.0.0.1:8765"。
+        var VISIT_API_BASE = "";
+
+        // 容错：空字符串时回退到当前 origin（同源部署）
+        var API_BASE = VISIT_API_BASE ? VISIT_API_BASE.replace(/\/$/, "") : (location.origin || "");
+
+        var box = document.getElementById("visit-stats");
+
+        function showError(msg) {
+            box.innerHTML = '<div class="error">⚠️ ' + msg + '</div>';
+        }
+
+        function renderStats(resp) {
+            var stats = resp.stats || {};
+            var visitor = resp.visitor || {};
+
+            var total = stats.totalVisits || 0;
+            var today = stats.todayVisits || 0;
+            var unique = stats.uniqueIPs || 0;
+            var topLocs = stats.topLocations || [];
+
+            var html = '';
+            html += '<div class="stat-row"><span class="stat-label-small">累计访问</span><span class="stat-value-small">' + total + '</span></div>';
+            html += '<div class="stat-row"><span class="stat-label-small">今日访问</span><span class="stat-value-small">' + today + '</span></div>';
+            html += '<div class="stat-row"><span class="stat-label-small">独立访客</span><span class="stat-value-small">' + unique + '</span></div>';
+
+            if (topLocs.length) {
+                html += '<div class="total-visits-label">Top 访问来源</div>';
+                html += '<ul class="top-locations">';
+                topLocs.slice(0, 5).forEach(function (loc, i) {
+                    html += '<li>' +
+                        '<span class="loc-rank">' + (i + 1) + '.</span>' +
+                        '<span class="loc-name">' + escapeHtml(loc.name || 'Unknown') + '</span>' +
+                        '<span class="loc-count">' + loc.count + '</span>' +
+                        '</li>';
+                });
+                html += '</ul>';
+            }
+
+            // 当前访客的属地
+            var here = buildLocationString(visitor);
+            var ipStr = visitor.ip ? ' (' + maskIP(visitor.ip) + ')' : '';
+            html += '<div class="you-are-here">🌍 您来自：<b>' + (here || 'Unknown') + '</b>' + ipStr + '</div>';
+
+            box.innerHTML = html;
+        }
+
+        function buildLocationString(o) {
+            if (!o) return '';
+            var parts = [];
+            if (o.country) parts.push(o.country);
+            if (o.region && o.region !== o.country) parts.push(o.region);
+            if (o.city && o.city !== o.region) parts.push(o.city);
+            if (!parts.length && o.org) parts.push(o.org);
+            return parts.join(' · ');
+        }
+
+        function maskIP(ip) {
+            if (!ip) return '';
+            // IPv4 -> x.x.x.0
+            if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.replace(/\.\d+$/, '.*');
+            // IPv6 -> first 3 segments only
+            if (ip.indexOf(':') > -1) return ip.split(':').slice(0, 3).join(':') + ':***';
+            return ip;
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function getClientInfo() {
+            return {
+                ua: navigator.userAgent || '',
+                referer: document.referrer || '',
+                lang: navigator.language || '',
+                screen: (screen.width || 0) + 'x' + (screen.height || 0),
+                tz: Intl.DateTimeFormat ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
+                page: location.pathname + location.search
+            };
+        }
+
+        // 并行：请求 ipwho.is 拿归属地，同时向后端请求统计
+        // 注意：ipwho.is 免费额度 10,000 次/月，个人主页完全够用
+        var ipPromise = fetch('https://ipwho.is/?lang=en', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject('ipwho.is HTTP ' + r.status); })
+            .then(function (d) {
+                if (d && !d.success) throw new Error(d.message || 'ipwho.is failed');
+                return {
+                    ip: d.ip,
+                    country: d.country || d.country_name || '',
+                    countryCode: d.country_code || '',
+                    region: d.region || d.region_name || '',
+                    city: d.city || '',
+                    org: d.organisation || d.org || d.isp || '',
+                    timezone: d.timezone ? (d.timezone.id || d.timezone) : '',
+                    lat: d.latitude,
+                    lon: d.longitude
+                };
+            })
+            .catch(function () {
+                // 降级 ipapi.co
+                return fetch('https://ipapi.co/json/', { cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : Promise.reject('ipapi.co HTTP ' + r.status); })
+                    .then(function (d) {
+                        if (d.error) throw new Error(d.reason || 'ipapi.co error');
+                        return {
+                            ip: d.ip,
+                            country: d.country_name || '',
+                            countryCode: d.country_code || '',
+                            region: d.region || '',
+                            city: d.city || '',
+                            org: d.org || '',
+                            timezone: d.timezone || '',
+                            lat: d.latitude,
+                            lon: d.longitude
+                        };
+                    })
+                    .catch(function () { return { ip: '', country: '', countryCode: '', region: '', city: '', org: '' }; });
+            });
+
+        Promise.all([ipPromise, Promise.resolve(getClientInfo())])
+            .then(function (results) {
+                var geo = results[0];
+                var client = results[1];
+                var payload = { geo: geo, client: client, ts: Date.now() };
+
+                // 上报后端并获取统计数据
+                return fetch(API_BASE + '/api/visit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    mode: 'cors',
+                    credentials: 'omit',
+                    body: JSON.stringify(payload)
+                }).then(function (r) {
+                    if (!r.ok) throw new Error('Backend HTTP ' + r.status);
+                    return r.json();
+                }).catch(function (err) {
+                    // 后端不可用时，降级：只显示当前访客属地
+                    console.warn('[Visit Tracker] backend unavailable:', err);
+                    return {
+                        visitor: geo,
+                        stats: { totalVisits: 0, todayVisits: 0, uniqueIPs: 0, topLocations: [] },
+                        fallback: true,
+                        error: err.message
+                    };
+                });
+            })
+            .then(function (resp) {
+                renderStats(resp);
+                if (resp.fallback) {
+                    var tip = document.createElement('div');
+                    tip.style.cssText = 'margin-top:6px;font-size:11px;color:#8b949e;';
+                    tip.textContent = '（后端未连接，仅显示您的属地 · Run server.py 以启用统计）';
+                    box.appendChild(tip);
+                }
+            })
+            .catch(function (e) {
+                console.error('[Visit Tracker] fatal error:', e);
+                showError('统计服务暂时不可用 (' + (e.message || e) + ')');
+            });
+    })();
+    </script>
 </body>
 </html>

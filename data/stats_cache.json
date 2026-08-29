@@ -1,0 +1,72 @@
+{
+  "totalVisits": 5,
+  "todayVisits": 5,
+  "uniqueIPs": 5,
+  "topLocations": [
+    {
+      "name": "China · Hubei · Wuhan",
+      "count": 1
+    },
+    {
+      "name": "United States · California · Mountain View",
+      "count": 1
+    },
+    {
+      "name": "Australia · New South Wales · Sydney",
+      "count": 1
+    },
+    {
+      "name": "China · Jiangsu · Nanjing",
+      "count": 1
+    },
+    {
+      "name": "China · Beijing",
+      "count": 1
+    }
+  ],
+  "topCountries": [
+    {
+      "name": "China",
+      "count": 3
+    },
+    {
+      "name": "United States",
+      "count": 1
+    },
+    {
+      "name": "Australia",
+      "count": 1
+    }
+  ],
+  "last7Days": [
+    {
+      "date": "2026-08-23",
+      "count": 0
+    },
+    {
+      "date": "2026-08-24",
+      "count": 0
+    },
+    {
+      "date": "2026-08-25",
+      "count": 0
+    },
+    {
+      "date": "2026-08-26",
+      "count": 0
+    },
+    {
+      "date": "2026-08-27",
+      "count": 0
+    },
+    {
+      "date": "2026-08-28",
+      "count": 0
+    },
+    {
+      "date": "2026-08-29",
+      "count": 5
+    }
+  ],
+  "generatedAt": "2026-08-29T10:34:17.984267+08:00"
+}
