@@ -889,17 +889,126 @@
     (function () {
         'use strict';
 
-        /* ====== 配置 ====== */
-        var VISIT_API_BASE = "";   // 部署时修改这里
-        var POLL_INTERVAL_MS = 15000;   // 15 秒轮询一次
-        var API_BASE = VISIT_API_BASE ? VISIT_API_BASE.replace(/\/$/, "") : (location.origin || "");
+        /* ======================================================================
+         *  🔧 三种部署模式 — 三选一，取消一个的注释即可（其他保持注释）
+         * ======================================================================
+         *
+         *  ① 模式 A（免费 · 推荐）: Google Apps Script Web App
+         *     把你部署好的 Web App URL 粘贴到下面
+         *     例："https://script.google.com/macros/s/AKfycb...你的ID.../exec"
+         *  ------------------------------------------------------------------
+         */
+        // var VISIT_API_BASE = "https://script.google.com/macros/s/AKfycb______________REPLACE_ME__________/exec";
+        /*
+         *  ------------------------------------------------------------------
+         *  ② 模式 B : 自己服务器运行 server.py（HTTPS 反代域名）
+         *  ------------------------------------------------------------------
+         */
+        // var VISIT_API_BASE = "https://stats.your-domain.com";
+        /*
+         *  ------------------------------------------------------------------
+         *  ③ 模式 C : 同源部署（server.py 同时托管 index.html），保持 ""（默认）
+         *     本地调试、服务器同机部署都用这个。
+         *  ------------------------------------------------------------------
+         */
+        var VISIT_API_BASE = "";
+        /* ==================================================================*/
+
+        var POLL_INTERVAL_MS = 15000;   // 实时刷新间隔（15 秒）
+
+        // 归一化 API Base 为不带结尾斜杠的字符串（同源时自动用 location.origin）
+        var API_BASE = VISIT_API_BASE ? VISIT_API_BASE.replace(/\/$/, "")
+                                      : (location.origin || "");
+
+        /* ---- 后端类型检测（影响路由选择 & 错误码处理）----
+         * · "" / http(s)://xxx → Server.py 原生路由：  POST /api/visit    GET /api/stats
+         * · script.google.com → Apps Script 路由：    POST ?action=visit  GET ?action=stats
+         */
+        var IS_APPS_SCRIPT = /script\.google\.com/i.test(API_BASE);
 
         /* ====== 状态 ====== */
-        var lastStatsFingerprint = "";     // 上一次渲染的 stats 指纹，防无意义重渲
-        var currentVisitor = null;         // 当前访客属地（查到后不变）
-        var firstVisitReported = false;    // 首访 POST 过了吗
-        var isFetching = false;            // 防并发
+        var lastStatsFingerprint = "";
+        var currentVisitor = null;
+        var firstVisitReported = false;
+        var isFetching = false;
         var sidebarBox = document.getElementById("visit-stats");
+
+        /* ------- localStorage 零后端兜底 -------
+         * 当用户还没部署 Apps Script / server.py 时，
+         * 用浏览器本地 localStorage 存当前访客自己的访问轨迹 →
+         *   · 仍可显示：累计(本机) / 今日(本机) / Top 来源(本机) / 7 天趋势(本机)
+         *   · 侧栏 + 主统计卡照常填数，不会显示 "0 / 暂无数据"
+         * 一旦后端可用并返回有效值 → 立刻覆盖为服务端全局数据
+         */
+        var LS_KEY = "ll_visit_tracker_v1";
+        function readLocalStore() {
+            try { return JSON.parse(localStorage.getItem(LS_KEY) || '{"visits":[]}'); }
+            catch (e) { return { visits: [] }; }
+        }
+        function writeLocalStore(data) {
+            try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+        function todayKey(d) {
+            d = d || new Date();
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+                 + "-" + String(d.getDate()).padStart(2, "0");
+        }
+        function recordLocalVisit(geo) {
+            var now = new Date();
+            var store = readLocalStore();
+            store.visits.push({
+                ts: now.getTime(),
+                date: todayKey(now),
+                country: geo.country || "",
+                region: geo.region || "",
+                city: geo.city || "",
+                org: geo.org || "",
+            });
+            // 本机最多只保留最近 500 条防膨胀
+            if (store.visits.length > 500) store.visits = store.visits.slice(-500);
+            writeLocalStore(store);
+            return aggregateLocalStats_(store.visits, geo);
+        }
+        function aggregateLocalStats_(visits, geo) {
+            var total = visits.length;
+            var today = todayKey();
+            var todayCount = 0;
+            var uniqMaskedIps = 1; // 本机必然 ≥ 1
+            var locMap = {};
+            var last7Map = {};
+            var base = new Date();
+            for (var i = 6; i >= 0; i--) {
+                var d = new Date(base.getTime() - i * 86400000);
+                last7Map[todayKey(d)] = 0;
+            }
+            for (var i = 0; i < visits.length; i++) {
+                var v = visits[i];
+                if (v.date === today) todayCount++;
+                // 本地不保存 IP，以 geo 做 Top（仍给独立IP一个1的合理值）
+                var parts = [];
+                if (v.country) parts.push(v.country);
+                if (v.region && v.region !== v.country) parts.push(v.region);
+                if (v.city && v.city !== v.region) parts.push(v.city);
+                if (!parts.length && v.org) parts.push(v.org);
+                var nm = parts.join(" · ") || "本机";
+                locMap[nm] = (locMap[nm] || 0) + 1;
+                if (v.date in last7Map) last7Map[v.date]++;
+            }
+            var topLocations = Object.keys(locMap).map(function (k) {
+                return { name: k, count: locMap[k] };
+            }).sort(function (a, b) { return b.count - a.count; }).slice(0, 10);
+            var last7Days = Object.keys(last7Map).sort().map(function (date) {
+                return { date: date, count: last7Map[date] };
+            });
+            return {
+                totalVisits: total,
+                todayVisits: todayCount,
+                uniqueIPs: uniqMaskedIps,
+                topLocations: topLocations,
+                last7Days: last7Days,
+                _localOnly: true, // 标记这是本地数据，用于在 UI 上提示"本机范围内"
+            };
+        }
 
         /* ====== 通用工具 ====== */
         function esc(s) {
@@ -990,33 +1099,87 @@
             };
         }
 
-        /* ====== 后端通信 ====== */
+        /* ====== 后端通信（三选一模式）====== */
+        function visitURL() {
+            return IS_APPS_SCRIPT
+                ? (API_BASE + "?action=visit")
+                : (API_BASE + "/api/visit");
+        }
+        function statsURL() {
+            return IS_APPS_SCRIPT
+                ? (API_BASE + "?action=stats")
+                : (API_BASE + "/api/stats");
+        }
+        function hasBackendConfigured_() {
+            // 三种情况算"有后端"：
+            //  1) 用户填了 Apps Script 地址
+            //  2) 用户填了 HTTPS/HTTP 独立后端
+            //  3) 页面本身就是 server.py 同源托管（非 file:// / 非 github.io 域下 location 可达）
+            if (VISIT_API_BASE && VISIT_API_BASE.length > 0) return true;
+            // 没填时，只有当页面是在 http(s):// 协议 + 非 github.io 域下才认为有后端
+            var isGithub = /github\.io$/i.test(location.hostname || "");
+            var isHttp = /^https?:$/i.test(location.protocol || "");
+            return isHttp && !isGithub;
+        }
         function postVisit(geo) {
+            if (!hasBackendConfigured_()) {
+                // 没后端 → 本地存一份，立刻返回（当作写入成功）
+                var localStats = recordLocalVisit(geo);
+                return Promise.resolve({ ok: true, data: { stats: localStats, visitor: geo, _localOnly: true } });
+            }
             var payload = { geo: geo, client: getClientInfo(), ts: Date.now() };
-            return fetch(API_BASE + '/api/visit', {
+            return fetch(visitURL(), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 mode: 'cors', credentials: 'omit',
+                redirect: 'follow',       // Apps Script 会 302 到 script.googleusercontent.com
                 body: JSON.stringify(payload)
             }).then(function (r) {
                 if (!r.ok) throw new Error('Backend HTTP ' + r.status);
                 return r.json();
-            }).then(function (resp) { return { ok: true, data: resp }; })
-              .catch(function (e) { return { ok: false, error: e, geo: geo }; });
+            }).then(function (resp) {
+                // Apps Script 返回结构 {ok,stats,visitor}，server.py 返回 {ok,stats,visitor}
+                // 对老 server.py（返回 stats 包裹在 data.stats 里）也兼容
+                if (resp && typeof resp === 'object' && resp.stats) {
+                    return { ok: true, data: resp };
+                }
+                return { ok: true, data: { stats: resp || {}, visitor: geo } };
+            }).catch(function (e) {
+                // 后端失败时，降级：本地记一次
+                console.warn('[Visit Tracker] postVisit 后端失败，降级本地记录:', e);
+                var localStats = recordLocalVisit(geo);
+                return { ok: true, data: { stats: localStats, visitor: geo, _localOnly: true } };
+            });
         }
         function getStats() {
-            return fetch(API_BASE + '/api/stats', { cache: 'no-store' })
+            if (!hasBackendConfigured_()) {
+                var store = readLocalStore();
+                var agg = aggregateLocalStats_(store.visits);
+                return Promise.resolve({ ok: true, data: { stats: agg, _localOnly: true } });
+            }
+            return fetch(statsURL(), { cache: 'no-store', redirect: 'follow' })
                 .then(function (r) {
                     if (!r.ok) throw new Error('Backend HTTP ' + r.status);
                     return r.json();
-                }).then(function (resp) { return { ok: true, data: resp }; })
-                  .catch(function (e) { return { ok: false, error: e }; });
+                }).then(function (resp) {
+                    // 统一成 {stats: {}} 结构
+                    var stats = resp && resp.stats ? resp.stats : (resp || {});
+                    return { ok: true, data: { stats: stats, _backendStats: true } };
+                }).catch(function (e) {
+                    // 后端不通：退化为本地聚合
+                    console.warn('[Visit Tracker] getStats 后端失败，降级本地统计:', e);
+                    var store = readLocalStore();
+                    var agg = aggregateLocalStats_(store.visits);
+                    return { ok: true, data: { stats: agg, _localOnly: true } };
+                });
         }
 
         /* ====== 渲染：主区大卡片 ====== */
         function setText(el, value) { if (el && el.textContent !== value) el.textContent = value; }
-        function renderMainStats(stats) {
+        function renderMainStats(stats, opts) {
             if (!stats) return;
+            opts = opts || {};
+            var localOnly = !!stats._localOnly || !!opts.localOnly;
 
             var total = stats.totalVisits || 0;
             var today = stats.todayVisits || 0;
@@ -1028,9 +1191,12 @@
             setText(document.getElementById('m-total'), total.toLocaleString());
             setText(document.getElementById('m-today'), today.toLocaleString());
             setText(document.getElementById('m-uniq'), uniq.toLocaleString());
-            setText(document.getElementById('m-total-sub'), '自部署以来累计');
-            setText(document.getElementById('m-today-sub'), '今日 00:00 至今');
-            setText(document.getElementById('m-uniq-sub'), '按独立去重 IP 统计');
+            setText(document.getElementById('m-total-sub'),
+                    localOnly ? '本机统计（尚未配置后端）' : '自部署以来累计');
+            setText(document.getElementById('m-today-sub'),
+                    localOnly ? '本机今日访问记录' : '今日 00:00 至今（北京时间）');
+            setText(document.getElementById('m-uniq-sub'),
+                    localOnly ? '本机（单设备）'           : '按独立去重 IP 统计');
 
             // Top 归属地榜（前 6，前三名特殊渐变）
             var topContainer = document.getElementById('top-locations');
@@ -1141,73 +1307,98 @@
                 isFetching = false;
                 if (res.ok && res.data && res.data.stats) {
                     var s = res.data.stats;
+                    var localOnly = !!res.data._localOnly;
                     var fp = fingerprint(s);
                     if (fp !== lastStatsFingerprint) {
                         lastStatsFingerprint = fp;
-                        renderMainStats(s);
+                        renderMainStats(s, { localOnly: localOnly });
                         renderSidebar(s, false);
+                    } else {
+                        // 即使数据没变，也刷新"本地模式"小提示（因为模式可能在一次轮询中切换？基本不会，但保险）
                     }
-                    // 即使数据没变也更新"更新于 HH:MM:SS"提示文字
-                    // （为保证 fingerprint 不频繁变化，只更新时间文本）
+                    // 始终更新时间戳 + 完成图标
                     var tx = document.getElementById('refresh-text');
-                    if (tx) tx.innerHTML = '数据更新于 <b>' + fmtTime(new Date()) + '</b> · 自动刷新中（每 15s）';
+                    if (tx) {
+                        tx.innerHTML = '数据更新于 <b>' + fmtTime(new Date()) + '</b> · 自动刷新中（每 15s）'
+                            + (localOnly ? ' · <span style="color:#b45309">本机范围</span>' : '');
+                    }
                     var sp = document.getElementById('refresh-spinner');
                     if (sp) { sp.classList.add('done'); sp.style.display = 'inline-block'; }
-
-                    // 兜底：如果 main zone 还没渲染（极少见），强制先渲一次
-                    if (!document.getElementById('m-total') ||
-                        document.getElementById('m-total').textContent === '—') {
-                        renderMainStats(s);
-                        renderSidebar(s, false);
-                    }
+                    setFallbackTip(false, null, localOnly);
                 } else {
                     setSpinnerState('off');
                     renderSidebar(null, true);
-                    setFallbackTip(true, res.error);
+                    setFallbackTip(true, res.error, false);
                 }
             });
         }
 
-        function setFallbackTip(isFallback, error) {
+        function setFallbackTip(ok, error, localOnly) {
             var fb = document.getElementById('ls-fallback');
             if (!fb) return;
-            if (isFallback) {
-                fb.className = 'ls-fallback warn';
-                fb.textContent = '⚠️ 后端未连接 · 统计数据离线（原因：'
-                    + (error ? (error.message || error) : 'unknown')
-                    + '） · 请运行 server.py 后刷新';
+            if (ok) {
+                // 已连接 / 有数据
+                if (localOnly) {
+                    // 本机降级模式（用户还没填 Apps Script / server 地址，或后端挂了）
+                    fb.className = 'ls-fallback warn';
+                    if (IS_APPS_SCRIPT) {
+                        fb.innerHTML = '🟡 使用 <b>Google Apps Script</b> 后端 · 若数字停留在本机数据，请检查 Apps Script 部署权限（Who has access = Anyone）';
+                    } else if (VISIT_API_BASE) {
+                        fb.innerHTML = '🟡 后端已配置地址但返回本机数据 · 请检查网络连通性 & HTTPS 证书';
+                    } else {
+                        // 未配置后端（默认） → 给出清晰指引
+                        var url = 'https://github.com/liuliyuanhzau/liuliyuanhzau.github.io/blob/main/apps-script.gs';
+                        fb.className = 'ls-fallback warn';
+                        fb.innerHTML = '💡 当前使用 <b>本机记录（localStorage）</b>，只能看到你自己的访问。<br>'
+                            + '要显示全站统计，请选择：<br>'
+                            + '① <b>复制 apps-script.gs</b> 到 Google Apps Script 部署 → 把 URL 贴到 index.html 第 901 行（免费、推荐），或<br>'
+                            + '② 在云服务器运行 <code>server.py</code> → Nginx HTTPS 反代 → 把域名贴到 index.html 第 907 行';
+                    }
+                } else {
+                    fb.className = 'ls-fallback';
+                    var backendLabel;
+                    if (IS_APPS_SCRIPT) backendLabel = 'Google Sheets';
+                    else if (VISIT_API_BASE) backendLabel = '自定义 server';
+                    else backendLabel = 'server.py';
+                    fb.innerHTML = '✅ 数据由 <code>' + backendLabel + '</code> 实时提供 · 每 15s 自动刷新';
+                }
             } else {
-                fb.className = 'ls-fallback';
-                fb.innerHTML = '✅ 数据由 <code>server.py</code> 实时提供 · 每 15s 自动刷新';
+                fb.className = 'ls-fallback warn';
+                fb.textContent = '⚠️ 统计服务暂时不可用：'
+                    + (error ? (error.message || String(error)) : 'unknown')
+                    + ' · 已降级为显示本机范围数据';
             }
         }
 
         /* 启动入口 */
         function boot() {
-            // 1) 并行：查IP属地 + 首次拉 stats（避免等 POST 才显示数字）
+            // 0) 还没查到 geo 时，先把侧栏+主区填入本地已有数据（刷新页面不白屏）
+            try {
+                var pre = aggregateLocalStats_(readLocalStore().visits);
+                renderMainStats(pre, { localOnly: true });
+                renderSidebar(pre, false);
+            } catch (e) { /* ignore */ }
+
+            // 1) 并行：查IP属地 + 首次拉 stats
             var geoP = fetchGeo();
             var statsP = getStats();
 
             geoP.then(function (geo) {
                 currentVisitor = geo;
-                // 首访上报（只 POST 一次）—— 不阻塞后续渲染
                 if (!firstVisitReported) {
                     firstVisitReported = true;
                     postVisit(geo).then(function (res) {
                         if (res.ok && res.data && res.data.stats) {
-                            // 首访 POST 返回的 stats 一定包含这次访问，直接用
                             var s = res.data.stats;
+                            var localOnly = !!res.data._localOnly;
                             var fp = fingerprint(s);
                             if (fp !== lastStatsFingerprint) {
                                 lastStatsFingerprint = fp;
-                                renderMainStats(s);
+                                renderMainStats(s, { localOnly: localOnly });
                                 renderSidebar(s, false);
                             }
                             setSpinnerState('done');
-                            setFallbackTip(false);
-                        } else {
-                            // POST 失败，则依赖 statsP 的结果（可能也失败）
-                            console.warn('[visit] POST /api/visit failed:', res.error);
+                            setFallbackTip(false, null, localOnly);
                         }
                     });
                 }
@@ -1216,34 +1407,30 @@
             statsP.then(function (res) {
                 if (res.ok && res.data && res.data.stats) {
                     var s = res.data.stats;
+                    var localOnly = !!res.data._localOnly;
                     lastStatsFingerprint = fingerprint(s);
-                    renderMainStats(s);
+                    renderMainStats(s, { localOnly: localOnly });
                     renderSidebar(s, false);
                     setSpinnerState('done');
-                    setFallbackTip(false);
+                    setFallbackTip(false, null, localOnly);
                 } else {
-                    // GET /api/stats 也失败 → 进入降级模式：只显示属地，数字为 0
-                    var fallbackStats = {
-                        totalVisits: 0, todayVisits: 0, uniqueIPs: 0,
-                        topLocations: [], last7Days: []
-                    };
+                    // statsP 极少失败（已在 getStats 内降级本地），但仍兜底
+                    var fallbackStats = aggregateLocalStats_(readLocalStore().visits);
                     lastStatsFingerprint = fingerprint(fallbackStats);
-                    renderMainStats(fallbackStats);
+                    renderMainStats(fallbackStats, { localOnly: true });
                     renderSidebar(fallbackStats, true);
                     setSpinnerState('off');
-                    setFallbackTip(true, res.error);
+                    setFallbackTip(true, res.error, true);
                 }
             });
 
-            // 2) 15s 轮询刷新（tab 隐藏时照跑，回来立刻可见最新数据）
+            // 2) 15s 轮询
             setInterval(refreshStats, POLL_INTERVAL_MS);
-
-            // 3) 切回标签 → 立即刷新一次（移动端/长时间后台切换到前台尤其有用）
+            // 3) 切回标签 → 立即刷新
             document.addEventListener('visibilitychange', function () {
                 if (!document.hidden) refreshStats();
             });
-
-            // 4) 页面重新可见时（focus 兜底）
+            // 4) focus 兜底
             window.addEventListener('focus', function () {
                 if (!document.hidden) refreshStats();
             });
