@@ -253,22 +253,16 @@
             font-size: 13px;
         }
 
-        /* ============ Visit Statistics ============ */
+        /* ============ Live Stats (主内容区大卡片 + 侧栏缩略版) ============ */
+
+        /* ---------- Sidebar 侧栏精简版 ---------- */
         .visit-stats {
             margin-top: 24px;
-            padding: 16px;
+            padding: 14px;
             border: 1px solid #e1e4e8;
             border-radius: 8px;
             background: #fafbfc;
             font-size: 13px;
-        }
-
-        .visit-stats h2 {
-            font-size: 14px;
-            margin-bottom: 12px;
-            color: #24292e;
-            border: none;
-            padding: 0;
         }
 
         .visit-stats .loading {
@@ -281,69 +275,377 @@
             font-size: 12px;
         }
 
-        .stat-row {
+        .sb-stat-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 4px 0;
+            padding: 3px 0;
             border-bottom: 1px dashed #eaecef;
         }
+        .sb-stat-row:last-child { border-bottom: none; }
+        .sb-stat-row .lbl { color: #586069; font-size: 12px; }
+        .sb-stat-row .val { color: #24292e; font-weight: 600; font-size: 13px; }
 
-        .stat-row:last-child { border-bottom: none; }
-
-        .stat-label-small { color: #586069; }
-        .stat-value-small { color: #24292e; font-weight: 600; }
-
-        .you-are-here {
-            margin-top: 10px;
-            padding: 8px 10px;
+        .sb-here {
+            margin-top: 8px;
+            padding: 6px 8px;
             background: linear-gradient(90deg, #e3f2fd, #f3e5f5);
             border-radius: 6px;
-            font-size: 12px;
+            font-size: 11px;
             color: #1a237e;
+            line-height: 1.4;
+        }
+
+        .sb-offline {
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: #8b949e;
+        }
+
+        /* ---------- Main 主内容区大型专区 ---------- */
+        .live-stats {
+            background: linear-gradient(135deg, #ffffff 0%, #f6f9fc 100%);
+            border: 1px solid #e1e4e8;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 2px 10px rgba(27, 31, 35, 0.04);
+        }
+
+        .live-stats-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .live-stats h2 {
+            border: none;
+            margin: 0;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* LIVE 徽标 + 呼吸点 */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            background: #052e16;
+            color: #bbf7d0;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            border-radius: 999px;
+            vertical-align: middle;
+            margin-left: 4px;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 0 rgba(34, 197, 94, 0.6);
+            animation: live-pulse 1.8s infinite;
+        }
+        @keyframes live-pulse {
+            0%   { box-shadow: 0 0 0 0   rgba(34, 197, 94, 0.55); }
+            70%  { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);    }
+            100% { box-shadow: 0 0 0 0   rgba(34, 197, 94, 0);    }
+        }
+
+        .refresh-info {
+            font-size: 12px;
+            color: #586069;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .refresh-info .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #c5d0dc;
+            border-top-color: #0366d6;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            vertical-align: -2px;
+        }
+        .refresh-info .spinner.done {
+            border-color: #22c55e;
+            border-radius: 0;
+            background: #22c55e;
+            mask: none;
+            animation: none;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+            width: 12px;
+            height: 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ------ 三张关键指标卡 ------ */
+        .metric-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: #fff;
+            border: 1px solid #eaecef;
+            border-radius: 10px;
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(27,31,35,0.08);
+        }
+        .metric-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+        .metric-card.total::after    { background: linear-gradient(90deg, #0366d6, #2188ff); }
+        .metric-card.today::after    { background: linear-gradient(90deg, #e63946, #ff6b6b); }
+        .metric-card.uniq::after     { background: linear-gradient(90deg, #22c55e, #34d399); }
+
+        .metric-label {
+            font-size: 12px;
+            color: #586069;
+            font-weight: 500;
+            margin-bottom: 6px;
             display: flex;
             align-items: center;
             gap: 6px;
         }
-
-        .total-visits {
-            font-size: 22px;
+        .metric-value {
+            font-size: 36px;
             font-weight: 700;
-            color: #0366d6;
-            text-align: center;
-            padding: 8px 0 12px;
+            line-height: 1.1;
+            color: #24292e;
+            letter-spacing: -0.5px;
+            font-variant-numeric: tabular-nums;
         }
-        .total-visits-label {
+        .metric-card.total .metric-value { color: #0366d6; }
+        .metric-card.today .metric-value { color: #e63946; }
+        .metric-card.uniq  .metric-value { color: #0f766e; }
+
+        .metric-sub {
+            margin-top: 6px;
             font-size: 11px;
-            color: #586069;
-            text-align: center;
-            margin-top: -6px;
-            margin-bottom: 8px;
+            color: #8b949e;
+        }
+        .metric-sub .delta-up   { color: #22c55e; font-weight: 600; }
+        .metric-sub .delta-down { color: #e63946; font-weight: 600; }
+
+        /* ------ 双列布局 (Top榜 + 7天趋势) ------ */
+        .ls-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 20px;
         }
 
-        .top-locations {
-            list-style: none;
-            padding: 0;
-            margin: 6px 0 0;
+        .ls-panel {
+            background: #fff;
+            border: 1px solid #eaecef;
+            border-radius: 10px;
+            padding: 18px 20px;
+        }
+        .ls-panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #24292e;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .ls-panel-title small {
+            font-weight: 400;
+            color: #8b949e;
+            font-size: 11px;
         }
 
-        .top-locations li {
+        /* Top 榜进度条列表 */
+        .loc-list { list-style: none; padding: 0; margin: 0; }
+        .loc-item {
+            margin-bottom: 11px;
+        }
+        .loc-item:last-child { margin-bottom: 0; }
+        .loc-head {
             display: flex;
             justify-content: space-between;
-            padding: 3px 0;
-            font-size: 12px;
+            align-items: baseline;
+            margin-bottom: 4px;
+            font-size: 12.5px;
+        }
+        .loc-head .loc-name {
             color: #24292e;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
-
-        .top-locations li .loc-rank {
-            display: inline-block;
+        .loc-rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             width: 18px;
-            color: #8b949e;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #fff;
+            background: #c5d0dc;
+            flex-shrink: 0;
+        }
+        .loc-item.rank-1 .loc-rank { background: linear-gradient(135deg,#f59e0b,#ef4444); }
+        .loc-item.rank-2 .loc-rank { background: linear-gradient(135deg,#94a3b8,#64748b); }
+        .loc-item.rank-3 .loc-rank { background: linear-gradient(135deg,#d97706,#92400e); }
+        .loc-head .loc-count {
+            color: #586069;
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .loc-bar {
+            width: 100%;
+            height: 6px;
+            background: #eef1f4;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .loc-bar > span {
+            display: block;
+            height: 100%;
+            background: linear-gradient(90deg, #0366d6, #2188ff);
+            border-radius: 999px;
+            transition: width .6s cubic-bezier(.2,.8,.2,1);
+        }
+        .loc-item.rank-1 .loc-bar > span { background: linear-gradient(90deg, #ef4444, #f59e0b); }
+        .loc-item.rank-2 .loc-bar > span { background: linear-gradient(90deg, #64748b, #94a3b8); }
+        .loc-item.rank-3 .loc-bar > span { background: linear-gradient(90deg, #92400e, #d97706); }
+
+        .loc-empty {
+            text-align: center;
+            padding: 24px 0;
+            color: #8b949e;
+            font-size: 12px;
+            font-style: italic;
         }
 
-        .top-locations li .loc-name { flex: 1; }
-        .top-locations li .loc-count { color: #586069; font-weight: 500; }
+        /* 7 天趋势纯 CSS 柱图 */
+        .trend-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 6px;
+            height: 150px;
+            padding: 8px 4px 0;
+            border-bottom: 1px dashed #e1e4e8;
+            position: relative;
+        }
+        .trend-bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            height: 100%;
+        }
+        .trend-bar {
+            width: 100%;
+            max-width: 32px;
+            background: linear-gradient(180deg, #2188ff 0%, #0366d6 100%);
+            border-radius: 6px 6px 2px 2px;
+            position: relative;
+            min-height: 2px;
+            transition: height .6s cubic-bezier(.2,.8,.2,1);
+        }
+        .trend-bar.today {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+        }
+        .trend-bar:hover::after {
+            content: attr(data-count) ' visits';
+            position: absolute;
+            bottom: calc(100% + 4px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #24292e;
+            color: #fff;
+            font-size: 10.5px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .trend-label {
+            font-size: 10.5px;
+            color: #8b949e;
+            font-variant-numeric: tabular-nums;
+        }
+        .trend-total {
+            margin-top: 10px;
+            font-size: 11.5px;
+            color: #586069;
+            text-align: center;
+        }
+        .trend-total b { color: #0366d6; }
+
+        /* ------ 页脚：当前访客属地 + 离线提示 ------ */
+        .ls-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            background: #fff;
+            border: 1px dashed #d0d7de;
+            border-radius: 8px;
+        }
+        .ls-here {
+            font-size: 13px;
+            color: #24292e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ls-here b { color: #0366d6; }
+        .ls-here .ip-mask {
+            font-family: ui-monospace, Menlo, monospace;
+            font-size: 11.5px;
+            color: #586069;
+            background: #f6f8fa;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+        .ls-fallback {
+            font-size: 11.5px;
+            color: #8b949e;
+        }
+        .ls-fallback.warn { color: #b45309; }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .metric-cards { grid-template-columns: 1fr; }
+            .ls-grid { grid-template-columns: 1fr; }
+            .live-stats { padding: 18px; }
+            .metric-value { font-size: 30px; }
+        }
 
         @media (max-width: 768px) {
             .main-content {
@@ -440,6 +742,70 @@
 
             <main class="content">
 
+                <!-- ================ 📊 Live Stats — 实时统计专区 ================ -->
+                <div class="content-section live-stats" id="live-stats" aria-live="polite">
+                    <div class="live-stats-header">
+                        <h2>📊 Live Stats
+                            <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+                        </h2>
+                        <div class="refresh-info" id="refresh-info">
+                            <span class="spinner" id="refresh-spinner" aria-hidden="true"></span>
+                            <span id="refresh-text">Loading real-time stats…</span>
+                        </div>
+                    </div>
+
+                    <!-- 三张指标卡 -->
+                    <div class="metric-cards" id="metric-cards">
+                        <div class="metric-card total" aria-label="累计访问">
+                            <div class="metric-label">👋 累计访问 Total Visits</div>
+                            <div class="metric-value" id="m-total">—</div>
+                            <div class="metric-sub" id="m-total-sub">&nbsp;</div>
+                        </div>
+                        <div class="metric-card today" aria-label="今日访问">
+                            <div class="metric-label">📅 今日访问 Today</div>
+                            <div class="metric-value" id="m-today">—</div>
+                            <div class="metric-sub" id="m-today-sub">&nbsp;</div>
+                        </div>
+                        <div class="metric-card uniq" aria-label="独立访客">
+                            <div class="metric-label">👤 独立访客 Unique IPs</div>
+                            <div class="metric-value" id="m-uniq">—</div>
+                            <div class="metric-sub" id="m-uniq-sub">&nbsp;</div>
+                        </div>
+                    </div>
+
+                    <!-- 双列：Top 归属地榜 + 7 天趋势 -->
+                    <div class="ls-grid">
+                        <div class="ls-panel">
+                            <div class="ls-panel-title">
+                                🌐 Top 访问来源地区
+                                <small>按访问次数排序</small>
+                            </div>
+                            <div id="top-locations">
+                                <div class="loc-empty">暂无数据</div>
+                            </div>
+                        </div>
+
+                        <div class="ls-panel">
+                            <div class="ls-panel-title">
+                                📈 近 7 天访问趋势
+                                <small id="trend-week-label">—</small>
+                            </div>
+                            <div class="trend-chart" id="trend-chart" role="img" aria-label="近7天访问柱状图">
+                                <!-- 柱子由 JS 动态渲染 -->
+                            </div>
+                            <div class="trend-total" id="trend-total">—</div>
+                        </div>
+                    </div>
+
+                    <!-- 页脚：当前访客属地 + 后端连接状态 -->
+                    <div class="ls-footer">
+                        <div class="ls-here" id="ls-here">
+                            🌍 查询您的属地中…
+                        </div>
+                        <div class="ls-fallback" id="ls-fallback">&nbsp;</div>
+                    </div>
+                </div>
+
                 <div class="content-section">
                     <h2>📚 Publications</h2>
                     
@@ -509,185 +875,385 @@
         </div>
     </div>
 
-    <!-- ================= IP 属地追踪 & 访问统计 ================= -->
+    <!-- ================= IP 属地追踪 & 访问统计 (实时版) ================= -->
     <!--
-      使用说明：
-      1) 将下面 VISIT_API_BASE 改为你部署后端的地址（本地测试用 http://localhost:8765）。
-      2) 如果后端部署在 HTTPS 域名下，VISIT_API_BASE 也要用 https://。
-      3) 首次访问会调用免费 IP 归属地接口 ipwho.is（HTTPS+CORS），无需 API Key。
-         若该接口不可用会自动降级到 ipapi.co。结果上报给后端写入日志。
+      功能：
+      1) 首页访问：查询当前访客 IP 属地（ipwho.is → 失败降级 ipapi.co），并 POST 到后端 /api/visit 写入日志。
+      2) 实时刷新：每 15 秒向 GET /api/stats 拉一次最新统计（不写日志），切换回标签立即拉一次。
+      3) 数据指纹（JSON）不变时跳过重渲染，避免画面闪烁。
+      部署说明：
+      · 同源部署（server.py 同时托管页面）：VISIT_API_BASE = "" 即可（默认）。
+      · GitHub Pages + 独立后端：改 VISIT_API_BASE = "https://stats.your-domain.com"（必须 HTTPS）。
     -->
     <script>
     (function () {
-        // ⚙️ 部署说明：
-        // 1) 【推荐】如果后端与页面同源部署（即 server.py 同时托管 index.html），
-        //    保持 VISIT_API_BASE = ""，前端会用相对路径 /api/visit，最稳定无 CORS 问题。
-        // 2) 如果页面在 GitHub Pages (https://liuliyuanhzau.github.io)，后端单独部署，
-        //    请把 VISIT_API_BASE 改成你后端的 HTTPS 地址，例如:
-        //       var VISIT_API_BASE = "https://stats.your-domain.com";
-        //    注意：GitHub Pages 是 HTTPS，后端也要 HTTPS，否则浏览器报 Mixed Content。
-        // 3) 本地调试（服务器监听 127.0.0.1:8765），保持 "" 或填 "http://127.0.0.1:8765"。
-        var VISIT_API_BASE = "";
+        'use strict';
 
-        // 容错：空字符串时回退到当前 origin（同源部署）
+        /* ====== 配置 ====== */
+        var VISIT_API_BASE = "";   // 部署时修改这里
+        var POLL_INTERVAL_MS = 15000;   // 15 秒轮询一次
         var API_BASE = VISIT_API_BASE ? VISIT_API_BASE.replace(/\/$/, "") : (location.origin || "");
 
-        var box = document.getElementById("visit-stats");
+        /* ====== 状态 ====== */
+        var lastStatsFingerprint = "";     // 上一次渲染的 stats 指纹，防无意义重渲
+        var currentVisitor = null;         // 当前访客属地（查到后不变）
+        var firstVisitReported = false;    // 首访 POST 过了吗
+        var isFetching = false;            // 防并发
+        var sidebarBox = document.getElementById("visit-stats");
 
-        function showError(msg) {
-            box.innerHTML = '<div class="error">⚠️ ' + msg + '</div>';
-        }
-
-        function renderStats(resp) {
-            var stats = resp.stats || {};
-            var visitor = resp.visitor || {};
-
-            var total = stats.totalVisits || 0;
-            var today = stats.todayVisits || 0;
-            var unique = stats.uniqueIPs || 0;
-            var topLocs = stats.topLocations || [];
-
-            var html = '';
-            html += '<div class="stat-row"><span class="stat-label-small">累计访问</span><span class="stat-value-small">' + total + '</span></div>';
-            html += '<div class="stat-row"><span class="stat-label-small">今日访问</span><span class="stat-value-small">' + today + '</span></div>';
-            html += '<div class="stat-row"><span class="stat-label-small">独立访客</span><span class="stat-value-small">' + unique + '</span></div>';
-
-            if (topLocs.length) {
-                html += '<div class="total-visits-label">Top 访问来源</div>';
-                html += '<ul class="top-locations">';
-                topLocs.slice(0, 5).forEach(function (loc, i) {
-                    html += '<li>' +
-                        '<span class="loc-rank">' + (i + 1) + '.</span>' +
-                        '<span class="loc-name">' + escapeHtml(loc.name || 'Unknown') + '</span>' +
-                        '<span class="loc-count">' + loc.count + '</span>' +
-                        '</li>';
-                });
-                html += '</ul>';
-            }
-
-            // 当前访客的属地
-            var here = buildLocationString(visitor);
-            var ipStr = visitor.ip ? ' (' + maskIP(visitor.ip) + ')' : '';
-            html += '<div class="you-are-here">🌍 您来自：<b>' + (here || 'Unknown') + '</b>' + ipStr + '</div>';
-
-            box.innerHTML = html;
-        }
-
-        function buildLocationString(o) {
-            if (!o) return '';
-            var parts = [];
-            if (o.country) parts.push(o.country);
-            if (o.region && o.region !== o.country) parts.push(o.region);
-            if (o.city && o.city !== o.region) parts.push(o.city);
-            if (!parts.length && o.org) parts.push(o.org);
-            return parts.join(' · ');
-        }
-
-        function maskIP(ip) {
-            if (!ip) return '';
-            // IPv4 -> x.x.x.0
-            if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.replace(/\.\d+$/, '.*');
-            // IPv6 -> first 3 segments only
-            if (ip.indexOf(':') > -1) return ip.split(':').slice(0, 3).join(':') + ':***';
-            return ip;
-        }
-
-        function escapeHtml(s) {
-            return String(s).replace(/[&<>"']/g, function (c) {
+        /* ====== 通用工具 ====== */
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
             });
         }
+        function maskIP(ip) {
+            if (!ip) return '';
+            if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.replace(/\.\d+$/, '.*');
+            if (ip.indexOf(':') > -1) return ip.split(':').slice(0, 3).join(':') + ':***';
+            return ip;
+        }
+        function buildLoc(o) {
+            if (!o) return '';
+            var p = [];
+            if (o.country) p.push(o.country);
+            if (o.region && o.region !== o.country) p.push(o.region);
+            if (o.city && o.city !== o.region) p.push(o.city);
+            if (!p.length && o.org) p.push(o.org);
+            return p.join(' · ');
+        }
+        function fingerprint(obj) {
+            try { return JSON.stringify(obj); } catch (e) { return Math.random() + ''; }
+        }
+        function fmtTime(d) {
+            var hh = String(d.getHours()).padStart(2, '0');
+            var mm = String(d.getMinutes()).padStart(2, '0');
+            var ss = String(d.getSeconds()).padStart(2, '0');
+            return hh + ':' + mm + ':' + ss;
+        }
+        function setSpinnerState(state) {
+            // state: 'loading' | 'done' | 'off'
+            var sp = document.getElementById('refresh-spinner');
+            var tx = document.getElementById('refresh-text');
+            if (!sp || !tx) return;
+            sp.classList.remove('done');
+            if (state === 'loading') {
+                sp.style.display = 'inline-block';
+                tx.innerHTML = '正在同步最新数据…';
+            } else if (state === 'done') {
+                sp.classList.add('done');
+                sp.style.display = 'inline-block';
+                tx.innerHTML = '数据更新于 <b>' + fmtTime(new Date()) + '</b> · 自动刷新中（每 15s）';
+            } else { // off / fallback
+                sp.style.display = 'none';
+                tx.innerHTML = '统计服务暂不可用 · 仅显示您的属地';
+            }
+        }
 
+        /* ====== IP 归属地查询（链式降级） ====== */
+        function fetchGeo() {
+            return fetch('https://ipwho.is/?lang=en', { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (d) {
+                    if (d && d.success === false) throw new Error(d.message || 'ipwho.is blocked');
+                    return {
+                        ip: d.ip, country: d.country || d.country_name || '',
+                        countryCode: d.country_code || '', region: d.region || d.region_name || '',
+                        city: d.city || '', org: (d.connection && d.connection.org) || d.organisation || d.isp || '',
+                        timezone: (d.timezone && (d.timezone.id || d.timezone)) || '',
+                        lat: d.latitude, lon: d.longitude
+                    };
+                })
+                .catch(function () {
+                    return fetch('https://ipapi.co/json/', { cache: 'no-store' })
+                        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                        .then(function (d) {
+                            if (d && d.error) throw new Error(d.reason || 'ipapi.co rate-limited');
+                            return {
+                                ip: d.ip, country: d.country_name || '', countryCode: d.country_code || '',
+                                region: d.region || '', city: d.city || '', org: d.org || '',
+                                timezone: d.timezone || '', lat: d.latitude, lon: d.longitude
+                            };
+                        });
+                })
+                .catch(function () { return { ip: '', country: '', countryCode: '', region: '', city: '', org: '', _offline: true }; });
+        }
         function getClientInfo() {
             return {
                 ua: navigator.userAgent || '',
                 referer: document.referrer || '',
                 lang: navigator.language || '',
                 screen: (screen.width || 0) + 'x' + (screen.height || 0),
-                tz: Intl.DateTimeFormat ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
+                tz: (typeof Intl !== 'undefined' && Intl.DateTimeFormat)
+                      ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
                 page: location.pathname + location.search
             };
         }
 
-        // 并行：请求 ipwho.is 拿归属地，同时向后端请求统计
-        // 注意：ipwho.is 免费额度 10,000 次/月，个人主页完全够用
-        var ipPromise = fetch('https://ipwho.is/?lang=en', { cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.json() : Promise.reject('ipwho.is HTTP ' + r.status); })
-            .then(function (d) {
-                if (d && !d.success) throw new Error(d.message || 'ipwho.is failed');
-                return {
-                    ip: d.ip,
-                    country: d.country || d.country_name || '',
-                    countryCode: d.country_code || '',
-                    region: d.region || d.region_name || '',
-                    city: d.city || '',
-                    org: d.organisation || d.org || d.isp || '',
-                    timezone: d.timezone ? (d.timezone.id || d.timezone) : '',
-                    lat: d.latitude,
-                    lon: d.longitude
-                };
-            })
-            .catch(function () {
-                // 降级 ipapi.co
-                return fetch('https://ipapi.co/json/', { cache: 'no-store' })
-                    .then(function (r) { return r.ok ? r.json() : Promise.reject('ipapi.co HTTP ' + r.status); })
-                    .then(function (d) {
-                        if (d.error) throw new Error(d.reason || 'ipapi.co error');
-                        return {
-                            ip: d.ip,
-                            country: d.country_name || '',
-                            countryCode: d.country_code || '',
-                            region: d.region || '',
-                            city: d.city || '',
-                            org: d.org || '',
-                            timezone: d.timezone || '',
-                            lat: d.latitude,
-                            lon: d.longitude
-                        };
-                    })
-                    .catch(function () { return { ip: '', country: '', countryCode: '', region: '', city: '', org: '' }; });
-            });
-
-        Promise.all([ipPromise, Promise.resolve(getClientInfo())])
-            .then(function (results) {
-                var geo = results[0];
-                var client = results[1];
-                var payload = { geo: geo, client: client, ts: Date.now() };
-
-                // 上报后端并获取统计数据
-                return fetch(API_BASE + '/api/visit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    mode: 'cors',
-                    credentials: 'omit',
-                    body: JSON.stringify(payload)
-                }).then(function (r) {
+        /* ====== 后端通信 ====== */
+        function postVisit(geo) {
+            var payload = { geo: geo, client: getClientInfo(), ts: Date.now() };
+            return fetch(API_BASE + '/api/visit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                mode: 'cors', credentials: 'omit',
+                body: JSON.stringify(payload)
+            }).then(function (r) {
+                if (!r.ok) throw new Error('Backend HTTP ' + r.status);
+                return r.json();
+            }).then(function (resp) { return { ok: true, data: resp }; })
+              .catch(function (e) { return { ok: false, error: e, geo: geo }; });
+        }
+        function getStats() {
+            return fetch(API_BASE + '/api/stats', { cache: 'no-store' })
+                .then(function (r) {
                     if (!r.ok) throw new Error('Backend HTTP ' + r.status);
                     return r.json();
-                }).catch(function (err) {
-                    // 后端不可用时，降级：只显示当前访客属地
-                    console.warn('[Visit Tracker] backend unavailable:', err);
-                    return {
-                        visitor: geo,
-                        stats: { totalVisits: 0, todayVisits: 0, uniqueIPs: 0, topLocations: [] },
-                        fallback: true,
-                        error: err.message
-                    };
+                }).then(function (resp) { return { ok: true, data: resp }; })
+                  .catch(function (e) { return { ok: false, error: e }; });
+        }
+
+        /* ====== 渲染：主区大卡片 ====== */
+        function setText(el, value) { if (el && el.textContent !== value) el.textContent = value; }
+        function renderMainStats(stats) {
+            if (!stats) return;
+
+            var total = stats.totalVisits || 0;
+            var today = stats.todayVisits || 0;
+            var uniq = stats.uniqueIPs || 0;
+            var topLocs = stats.topLocations || [];
+            var last7 = stats.last7Days || [];
+
+            // 三张指标卡
+            setText(document.getElementById('m-total'), total.toLocaleString());
+            setText(document.getElementById('m-today'), today.toLocaleString());
+            setText(document.getElementById('m-uniq'), uniq.toLocaleString());
+            setText(document.getElementById('m-total-sub'), '自部署以来累计');
+            setText(document.getElementById('m-today-sub'), '今日 00:00 至今');
+            setText(document.getElementById('m-uniq-sub'), '按独立去重 IP 统计');
+
+            // Top 归属地榜（前 6，前三名特殊渐变）
+            var topContainer = document.getElementById('top-locations');
+            if (topLocs.length === 0) {
+                topContainer.innerHTML = '<div class="loc-empty">暂无访问记录 · 等第一位访客 👀</div>';
+            } else {
+                var maxCount = topLocs[0].count || 1;
+                var html = '<ul class="loc-list">';
+                topLocs.slice(0, 6).forEach(function (loc, i) {
+                    var rank = i + 1;
+                    var pct = Math.max(3, Math.round((loc.count / maxCount) * 100));
+                    html += '<li class="loc-item rank-' + rank + '">'
+                        + '<div class="loc-head">'
+                        +   '<span class="loc-name">'
+                        +     '<span class="loc-rank">' + rank + '</span>' + esc(loc.name || 'Unknown')
+                        +   '</span>'
+                        +   '<span class="loc-count">' + loc.count + '</span>'
+                        + '</div>'
+                        + '<div class="loc-bar"><span style="width:' + pct + '%"></span></div>'
+                        + '</li>';
                 });
-            })
-            .then(function (resp) {
-                renderStats(resp);
-                if (resp.fallback) {
-                    var tip = document.createElement('div');
-                    tip.style.cssText = 'margin-top:6px;font-size:11px;color:#8b949e;';
-                    tip.textContent = '（后端未连接，仅显示您的属地 · Run server.py 以启用统计）';
-                    box.appendChild(tip);
+                html += '</ul>';
+                topContainer.innerHTML = html;
+            }
+
+            // 7 天趋势柱图
+            var trendChart = document.getElementById('trend-chart');
+            if (last7.length === 0) {
+                trendChart.innerHTML = '<div class="loc-empty" style="width:100%">暂无历史数据</div>';
+            } else {
+                var maxBar = 0;
+                last7.forEach(function (d) { if (d.count > maxBar) maxBar = d.count; });
+                maxBar = maxBar || 1;
+                var todayYYYYMMDD = (function () {
+                    var dd = new Date();
+                    return dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0')
+                        + '-' + String(dd.getDate()).padStart(2, '0');
+                })();
+                var html7 = '';
+                var weekTotal = 0;
+                last7.forEach(function (d) {
+                    weekTotal += d.count || 0;
+                    var hPct = Math.max(2, Math.round((d.count / maxBar) * 100));
+                    var isToday = d.date === todayYYYYMMDD;
+                    // 只显示 月-日 和 星期
+                    var label = d.date.slice(5);  // MM-DD
+                    html7 += '<div class="trend-bar-col" title="' + esc(d.date) + ': ' + d.count + ' visits">'
+                        + '<div class="trend-bar' + (isToday ? ' today' : '') + '"'
+                        +    ' style="height:' + hPct + '%"'
+                        +    ' data-count="' + d.count + '"></div>'
+                        + '<div class="trend-label">' + esc(label) + (isToday ? ' 今天' : '') + '</div>'
+                        + '</div>';
+                });
+                trendChart.innerHTML = html7;
+                document.getElementById('trend-total').innerHTML =
+                    '近 7 天合计：<b>' + weekTotal.toLocaleString() + '</b> 次访问';
+                if (last7.length) {
+                    var first = last7[0].date.slice(5);
+                    var lastD = last7[last7.length - 1].date.slice(5);
+                    setText(document.getElementById('trend-week-label'), first + ' ~ ' + lastD);
                 }
-            })
-            .catch(function (e) {
-                console.error('[Visit Tracker] fatal error:', e);
-                showError('统计服务暂时不可用 (' + (e.message || e) + ')');
+            }
+
+            // 页脚"您来自"
+            var here = buildLoc(currentVisitor) || (currentVisitor && currentVisitor._offline ? '未知（定位接口不可用）' : '查询中…');
+            var ipStr = currentVisitor && currentVisitor.ip ? maskIP(currentVisitor.ip) : '';
+            var hereEl = document.getElementById('ls-here');
+            if (hereEl) {
+                hereEl.innerHTML = '🌍 您来自：<b>' + esc(here) + '</b>'
+                    + (ipStr ? ' <span class="ip-mask">' + esc(ipStr) + '</span>' : '');
+            }
+        }
+
+        /* ====== 渲染：侧栏精简版 ====== */
+        function renderSidebar(stats, fallback) {
+            if (!sidebarBox) return;
+            var total = stats ? (stats.totalVisits || 0) : 0;
+            var today = stats ? (stats.todayVisits || 0) : 0;
+            var uniq  = stats ? (stats.uniqueIPs || 0) : 0;
+            var topLocs = stats ? (stats.topLocations || []).slice(0, 3) : [];
+            var html = '';
+            html += '<div class="sb-stat-row"><span class="lbl">累计访问</span><span class="val">' + total + '</span></div>';
+            html += '<div class="sb-stat-row"><span class="lbl">今日</span><span class="val">' + today + '</span></div>';
+            html += '<div class="sb-stat-row"><span class="lbl">独立IP</span><span class="val">' + uniq + '</span></div>';
+            if (topLocs.length) {
+                html += '<div style="margin-top:8px;font-size:11px;color:#8b949e">Top 来源</div>';
+                topLocs.forEach(function (loc) {
+                    html += '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0">'
+                        + '<span title="' + esc(loc.name) + '" style="color:#24292e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">'
+                        + esc(loc.name) + '</span><span style="color:#586069">' + loc.count + '</span></div>';
+                });
+            }
+            var here = buildLoc(currentVisitor) || '—';
+            var ipStr = currentVisitor && currentVisitor.ip ? ' (' + maskIP(currentVisitor.ip) + ')' : '';
+            html += '<div class="sb-here">🌍 您：<b>' + esc(here) + '</b>' + esc(ipStr) + '</div>';
+            if (fallback) {
+                html += '<div class="sb-offline">⚠️ 后端未连接（仅显示属地，统计离线）</div>';
+            }
+            sidebarBox.innerHTML = html;
+        }
+
+        /* ====== 主流程：首访 + 实时轮询 ====== */
+        function refreshStats() {
+            if (isFetching) return Promise.resolve();
+            isFetching = true;
+            setSpinnerState('loading');
+            return getStats().then(function (res) {
+                isFetching = false;
+                if (res.ok && res.data && res.data.stats) {
+                    var s = res.data.stats;
+                    var fp = fingerprint(s);
+                    if (fp !== lastStatsFingerprint) {
+                        lastStatsFingerprint = fp;
+                        renderMainStats(s);
+                        renderSidebar(s, false);
+                    }
+                    // 即使数据没变也更新"更新于 HH:MM:SS"提示文字
+                    // （为保证 fingerprint 不频繁变化，只更新时间文本）
+                    var tx = document.getElementById('refresh-text');
+                    if (tx) tx.innerHTML = '数据更新于 <b>' + fmtTime(new Date()) + '</b> · 自动刷新中（每 15s）';
+                    var sp = document.getElementById('refresh-spinner');
+                    if (sp) { sp.classList.add('done'); sp.style.display = 'inline-block'; }
+
+                    // 兜底：如果 main zone 还没渲染（极少见），强制先渲一次
+                    if (!document.getElementById('m-total') ||
+                        document.getElementById('m-total').textContent === '—') {
+                        renderMainStats(s);
+                        renderSidebar(s, false);
+                    }
+                } else {
+                    setSpinnerState('off');
+                    renderSidebar(null, true);
+                    setFallbackTip(true, res.error);
+                }
             });
+        }
+
+        function setFallbackTip(isFallback, error) {
+            var fb = document.getElementById('ls-fallback');
+            if (!fb) return;
+            if (isFallback) {
+                fb.className = 'ls-fallback warn';
+                fb.textContent = '⚠️ 后端未连接 · 统计数据离线（原因：'
+                    + (error ? (error.message || error) : 'unknown')
+                    + '） · 请运行 server.py 后刷新';
+            } else {
+                fb.className = 'ls-fallback';
+                fb.innerHTML = '✅ 数据由 <code>server.py</code> 实时提供 · 每 15s 自动刷新';
+            }
+        }
+
+        /* 启动入口 */
+        function boot() {
+            // 1) 并行：查IP属地 + 首次拉 stats（避免等 POST 才显示数字）
+            var geoP = fetchGeo();
+            var statsP = getStats();
+
+            geoP.then(function (geo) {
+                currentVisitor = geo;
+                // 首访上报（只 POST 一次）—— 不阻塞后续渲染
+                if (!firstVisitReported) {
+                    firstVisitReported = true;
+                    postVisit(geo).then(function (res) {
+                        if (res.ok && res.data && res.data.stats) {
+                            // 首访 POST 返回的 stats 一定包含这次访问，直接用
+                            var s = res.data.stats;
+                            var fp = fingerprint(s);
+                            if (fp !== lastStatsFingerprint) {
+                                lastStatsFingerprint = fp;
+                                renderMainStats(s);
+                                renderSidebar(s, false);
+                            }
+                            setSpinnerState('done');
+                            setFallbackTip(false);
+                        } else {
+                            // POST 失败，则依赖 statsP 的结果（可能也失败）
+                            console.warn('[visit] POST /api/visit failed:', res.error);
+                        }
+                    });
+                }
+            });
+
+            statsP.then(function (res) {
+                if (res.ok && res.data && res.data.stats) {
+                    var s = res.data.stats;
+                    lastStatsFingerprint = fingerprint(s);
+                    renderMainStats(s);
+                    renderSidebar(s, false);
+                    setSpinnerState('done');
+                    setFallbackTip(false);
+                } else {
+                    // GET /api/stats 也失败 → 进入降级模式：只显示属地，数字为 0
+                    var fallbackStats = {
+                        totalVisits: 0, todayVisits: 0, uniqueIPs: 0,
+                        topLocations: [], last7Days: []
+                    };
+                    lastStatsFingerprint = fingerprint(fallbackStats);
+                    renderMainStats(fallbackStats);
+                    renderSidebar(fallbackStats, true);
+                    setSpinnerState('off');
+                    setFallbackTip(true, res.error);
+                }
+            });
+
+            // 2) 15s 轮询刷新（tab 隐藏时照跑，回来立刻可见最新数据）
+            setInterval(refreshStats, POLL_INTERVAL_MS);
+
+            // 3) 切回标签 → 立即刷新一次（移动端/长时间后台切换到前台尤其有用）
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) refreshStats();
+            });
+
+            // 4) 页面重新可见时（focus 兜底）
+            window.addEventListener('focus', function () {
+                if (!document.hidden) refreshStats();
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
     })();
     </script>
 </body>
